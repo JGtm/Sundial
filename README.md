@@ -48,7 +48,8 @@ next to `vodka.exe`. To remove the mod, delete `mods\Sundial.asi`.
 3. Start the game and open Settings > Sundial.
 
 Without Native Settings, copy `menu\ReglagesMods.ini` from the zip to the `mods` folder and edit it there. If you already
-have that file, add the lines to it. A choice made in the game's menu wins over this file.
+have that file, add the lines to it. A choice made in the game's menu wins over this file. The menu
+does not show the values of this file: use one or the other.
 
 If something goes wrong, look for `[Sundial]` in `mods\ViceHook.log`. The log is in French.
 

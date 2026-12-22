@@ -35,6 +35,8 @@ const MAX_MISSES: u32 = 3;
 const MARK: i32 = 7;
 /// Reads this close to the speed asked for are ours.
 const CLOSE: i32 = 3;
+/// The speeds the game was seen choosing, the usual one in play first.
+const GAME_SPEEDS: [i32; 2] = [5000, 2500];
 
 fn target(base: i32, factor: f32) -> i32 {
     (base as f32 * factor).round() as i32 + MARK
@@ -81,6 +83,14 @@ impl Clock {
     /// Called every 500 ms with the game's current milliseconds per minute.
     /// Returns what to do, and a line for the log when something changed.
     pub fn check(&mut self, factor: f32, current: i32, now: u64) -> (Action, Option<String>) {
+        // A first read that bears our mark was left by the mod before a hot
+        // reload, not chosen by the game: find the game's speed behind it. A
+        // wrong guess lasts until the game next changes its speed.
+        if self.base.is_none() && current > 0 && current % 10 == MARK {
+            let base = GAME_SPEEDS.into_iter().find(|&b| target(b, factor) == current);
+            self.base = Some(base.unwrap_or(GAME_SPEEDS[0]));
+            self.mode = Mode::Rate { asked: current, misses: 0 };
+        }
         // A speed we did not ask for is the game's own choice.
         let ours = matches!(self.mode, Mode::Rate { asked, .. } if (current - asked).abs() <= CLOSE);
         if current > 0 && !ours {
@@ -187,6 +197,20 @@ mod tests {
         let mut c = Clock::new();
         assert_eq!(c.check(2.0, 2500, 0).0, Action::SetMsPerMinute(5007));
         assert_eq!(c.check(2.0, 5000, 500).0, Action::SetMsPerMinute(10007));
+    }
+
+    #[test]
+    fn a_slowdown_left_by_a_hot_reload_does_not_add_up() {
+        // Same settings: the speed left behind is the right one.
+        let mut c = Clock::new();
+        assert_eq!(c.check(4.5, 22507, 0).0, Action::None);
+        assert_eq!(c.base(), Some(5000));
+        let mut c = Clock::new();
+        assert_eq!(c.check(4.5, 11257, 0).0, Action::None);
+        assert_eq!(c.base(), Some(2500));
+        // The settings or the hour changed meanwhile.
+        assert_eq!(Clock::new().check(1.5, 22507, 0).0, Action::SetMsPerMinute(7507));
+        assert_eq!(Clock::new().check(1.0, 22507, 0).0, Action::SetMsPerMinute(5000));
     }
 
     #[test]

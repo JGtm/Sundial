@@ -41,7 +41,8 @@ Télécharger le zip dans les [versions publiées](https://github.com/JGtm/Sundi
 3. Lancer le jeu et ouvrir Paramètres > Sundial.
 
 Sans Native Settings, copier `menu\ReglagesMods.ini` du zip dans le dossier `mods` et le modifier là. Si ce fichier existe
-déjà, y ajouter les lignes. Un choix fait dans le menu du jeu passe avant ce fichier.
+déjà, y ajouter les lignes. Un choix fait dans le menu du jeu passe avant ce fichier. Le menu
+n'affiche pas les valeurs de ce fichier : utiliser l'un ou l'autre.
 
 En cas de problème, chercher `[Sundial]` dans `mods\ViceHook.log`. Pour compiler, voir le [README en anglais](README.md#build).
 
