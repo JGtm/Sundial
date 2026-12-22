@@ -1,0 +1,26 @@
+    <section label="Sundial">
+      <row label="Slow down time" help="Makes days and nights longer. At 2x, time passes half as fast."
+           mode="restart" file="mods" key="sundial_ralenti" kind="slider" default="1">
+        <choice value="1" label="Off" />
+        <choice value="1.5" label="1.5x" />
+        <choice value="2" label="2x" />
+        <choice value="3" label="3x" />
+        <choice value="4" label="4x" />
+        <choice value="6" label="6x" />
+        <choice value="10" label="10x" />
+        <choice value="20" label="20x" />
+      </row>
+      <row label="Longer sunsets" help="Slows time down further from 18:00 to 21:00. Multiplies with the setting above."
+           mode="restart" file="mods" key="sundial_coucher" kind="slider" default="1">
+        <choice value="1" label="Off" />
+        <choice value="1.5" label="1.5x" />
+        <choice value="2" label="2x" />
+        <choice value="3" label="3x" />
+        <choice value="4" label="4x" />
+      </row>
+      <row label="Stop time" help="Freezes the game's clock. Overrides the two settings above."
+           mode="restart" file="mods" key="sundial_pause" kind="toggle" default="0">
+        <choice value="0" label="Off" />
+        <choice value="1" label="On" />
+      </row>
+    </section>

@@ -1,0 +1,234 @@
+//! Slowing the game clock.
+//!
+//! The game changes its own speed while playing (2500 or 5000 ms per minute seen
+//! on 22/12/2026), so the slowdown always applies to the last speed the game
+//! chose, not to the first one read.
+//!
+//! First choice: ask the game for more real milliseconds per game minute. The
+//! native for that has an unchecked name, so the mod reads the value back. If
+//! the game ignores it, the mod pauses the clock part of the time instead: for a
+//! slowdown of 2, it runs for one game minute, then stays paused for as long.
+
+/// What the clock code wants the game to do this frame.
+#[derive(Debug, PartialEq)]
+pub enum Action {
+    None,
+    SetMsPerMinute(i32),
+    Pause(bool),
+}
+
+#[derive(Debug, PartialEq, Clone, Copy)]
+enum Mode {
+    /// Not started, or slowdown 1.
+    Off,
+    /// Setting milliseconds per game minute; counts the reads that did not match.
+    Rate { asked: i32, misses: u32 },
+    /// Pausing part of the time. `paused` is the state we last asked for, `since` when.
+    Pauses { paused: bool, since: u64 },
+}
+
+/// Reads that may miss before switching to pauses (one read every 500 ms).
+const MAX_MISSES: u32 = 3;
+
+/// Added to every speed asked for, so that it is never one of the game's own
+/// round values: 2500 slowed twice would read like the game going to 5000.
+const MARK: i32 = 7;
+/// Reads this close to the speed asked for are ours.
+const CLOSE: i32 = 3;
+
+fn target(base: i32, factor: f32) -> i32 {
+    (base as f32 * factor).round() as i32 + MARK
+}
+
+pub struct Clock {
+    /// The last milliseconds per game minute the game itself chose.
+    base: Option<i32>,
+    mode: Mode,
+    /// Set once the rate setter was found not to work: don't try it again.
+    rate_failed: bool,
+}
+
+impl Default for Clock {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Clock {
+    pub const fn new() -> Self {
+        Self { base: None, mode: Mode::Off, rate_failed: false }
+    }
+
+    /// What gives the game its own speed back, when the mod stops: only if
+    /// the mod changed the speed (pauses are undone apart).
+    pub fn stop(&self) -> Action {
+        match (self.mode, self.base) {
+            (Mode::Rate { .. }, Some(base)) => Action::SetMsPerMinute(base),
+            _ => Action::None,
+        }
+    }
+
+    #[cfg(test)]
+    pub fn base(&self) -> Option<i32> {
+        self.base
+    }
+
+    #[cfg(test)]
+    pub fn using_pauses(&self) -> bool {
+        matches!(self.mode, Mode::Pauses { .. })
+    }
+
+    /// Called every 500 ms with the game's current milliseconds per minute.
+    /// Returns what to do, and a line for the log when something changed.
+    pub fn check(&mut self, factor: f32, current: i32, now: u64) -> (Action, Option<String>) {
+        // A speed we did not ask for is the game's own choice.
+        let ours = matches!(self.mode, Mode::Rate { asked, .. } if (current - asked).abs() <= CLOSE);
+        if current > 0 && !ours {
+            self.base = Some(current);
+        }
+        let Some(base) = self.base else {
+            // The clock is not running yet (loading): try again at the next check.
+            return (Action::None, None);
+        };
+        let target = target(base, factor);
+        if factor <= 1.0 {
+            return match std::mem::replace(&mut self.mode, Mode::Off) {
+                Mode::Rate { .. } if ours => (Action::SetMsPerMinute(base), Some("vitesse normale".into())),
+                Mode::Pauses { paused: true, .. } => (Action::Pause(false), Some("vitesse normale".into())),
+                _ => (Action::None, None),
+            };
+        }
+        match self.mode {
+            Mode::Off if self.rate_failed => {
+                self.mode = Mode::Pauses { paused: false, since: now };
+                (Action::None, Some(format!("ralenti x{factor} par pauses")))
+            }
+            Mode::Off => {
+                self.mode = Mode::Rate { asked: target, misses: 0 };
+                (
+                    Action::SetMsPerMinute(target),
+                    Some(format!("{base} ms par minute de jeu, demande {target} (x{factor})")),
+                )
+            }
+            Mode::Rate { asked, misses } if ours && asked == target => {
+                let note = (misses > 0).then(|| format!("le jeu a pris {target} ms par minute"));
+                self.mode = Mode::Rate { asked, misses: 0 };
+                (Action::None, note)
+            }
+            // The slowdown was changed in the settings.
+            Mode::Rate { .. } if ours => {
+                self.mode = Mode::Rate { asked: target, misses: 0 };
+                (Action::SetMsPerMinute(target), Some(format!("demande {target} (x{factor})")))
+            }
+            Mode::Rate { misses, .. } if misses + 1 >= MAX_MISSES => {
+                self.rate_failed = true;
+                self.mode = Mode::Pauses { paused: false, since: now };
+                (
+                    Action::SetMsPerMinute(base),
+                    Some(format!(
+                        "le jeu garde {current} ms par minute, passage au ralenti par pauses (x{factor})"
+                    )),
+                )
+            }
+            Mode::Rate { misses, .. } => {
+                self.mode = Mode::Rate { asked: target, misses: misses + 1 };
+                (
+                    Action::SetMsPerMinute(target),
+                    Some(format!("le jeu passe a {base} ms par minute, demande {target} (x{factor})")),
+                )
+            }
+            Mode::Pauses { .. } => (Action::None, None),
+        }
+    }
+
+    /// Called every frame. In pause mode, switches between running and paused.
+    pub fn frame(&mut self, factor: f32, now: u64) -> Action {
+        let (Some(base), Mode::Pauses { paused, since }) = (self.base, self.mode) else {
+            return Action::None;
+        };
+        let run = base.max(1) as u64;
+        let hold = (base as f32 * (factor - 1.0)).max(0.0) as u64;
+        let span = if paused { hold } else { run };
+        if now.saturating_sub(since) < span {
+            return Action::None;
+        }
+        self.mode = Mode::Pauses { paused: !paused, since: now };
+        Action::Pause(!paused)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rate_mode_sets_target_and_accepts_it() {
+        let mut c = Clock::new();
+        assert_eq!(c.check(2.0, 2000, 0).0, Action::SetMsPerMinute(4007));
+        assert_eq!(c.check(2.0, 4007, 500).0, Action::None);
+        assert!(!c.using_pauses());
+        assert_eq!(c.base(), Some(2000));
+    }
+
+    #[test]
+    fn the_slowdown_follows_the_speed_the_game_chooses() {
+        // As logged on 22/12/2026: 2500 while loading, then 5000 in play.
+        let mut c = Clock::new();
+        assert_eq!(c.check(1.5, 2500, 0).0, Action::SetMsPerMinute(3757));
+        assert_eq!(c.check(1.5, 5000, 500).0, Action::SetMsPerMinute(7507));
+        assert_eq!(c.check(1.5, 7507, 1000).0, Action::None);
+        // Another slowdown in the settings: still from the game's 5000.
+        assert_eq!(c.check(3.0, 7507, 1500).0, Action::SetMsPerMinute(15007));
+        assert_eq!(c.stop(), Action::SetMsPerMinute(5000));
+    }
+
+    #[test]
+    fn a_game_speed_equal_to_the_slowed_one_is_noticed() {
+        let mut c = Clock::new();
+        assert_eq!(c.check(2.0, 2500, 0).0, Action::SetMsPerMinute(5007));
+        assert_eq!(c.check(2.0, 5000, 500).0, Action::SetMsPerMinute(10007));
+    }
+
+    #[test]
+    fn going_back_to_normal_keeps_a_speed_the_game_just_chose() {
+        let mut c = Clock::new();
+        c.check(2.0, 2500, 0);
+        assert_eq!(c.check(1.0, 5000, 500).0, Action::None);
+        assert_eq!(c.base(), Some(5000));
+    }
+
+    #[test]
+    fn ignored_rate_falls_back_to_pauses() {
+        let mut c = Clock::new();
+        c.check(2.0, 2000, 0);
+        c.check(2.0, 2000, 500);
+        c.check(2.0, 2000, 1000);
+        let (action, note) = c.check(2.0, 2000, 1500);
+        assert_eq!(action, Action::SetMsPerMinute(2000));
+        assert!(note.unwrap().contains("pauses"));
+        assert!(c.using_pauses());
+        // Runs one game minute (2000 ms), then holds for 2000 ms.
+        assert_eq!(c.frame(2.0, 3000), Action::None);
+        assert_eq!(c.frame(2.0, 3500), Action::Pause(true));
+        assert_eq!(c.frame(2.0, 5000), Action::None);
+        assert_eq!(c.frame(2.0, 5500), Action::Pause(false));
+    }
+
+    #[test]
+    fn stopping_gives_back_only_a_speed_the_mod_changed() {
+        let mut c = Clock::new();
+        assert_eq!(c.stop(), Action::None); // nothing read yet
+        c.check(1.0, 2000, 0);
+        assert_eq!(c.stop(), Action::None); // slowdown 1: speed untouched
+        c.check(2.0, 2000, 500);
+        assert_eq!(c.stop(), Action::SetMsPerMinute(2000));
+    }
+
+    #[test]
+    fn back_to_normal_undoes_what_was_done() {
+        let mut c = Clock::new();
+        c.check(3.0, 2000, 0);
+        assert_eq!(c.check(1.0, 6007, 500).0, Action::SetMsPerMinute(2000));
+        assert_eq!(c.check(1.0, 2000, 1000).0, Action::None);
+    }
+}
