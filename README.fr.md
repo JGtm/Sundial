@@ -6,7 +6,8 @@ Des couchers de soleil plus longs et des journées plus lentes dans GTA VI (mode
 
 | Réglage | Effet |
 |---|---|
-| Ralentir le temps | Le temps passe 1,5 à 20 fois plus lentement, jour et nuit |
+| Ralentir le temps | Le temps passe 1,5 à 20 fois plus lentement |
+| Période ralentie | Jour et nuit, jour seulement (6 h à 21 h) ou nuit seulement |
 | Allonger le coucher de soleil | Le temps passe encore 1,5 à 4 fois plus lentement, de 18 h à 21 h |
 | Arrêter le temps | Fige l'heure du jeu |
 

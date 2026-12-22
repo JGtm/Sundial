@@ -2,8 +2,9 @@
 //!
 //! Settings in ReglagesMods.ini:
 //! - sundial_ralenti: how many times slower time passes, 1 (normal) to 20,
+//! - sundial_periode: when it does, 0 day and night, 1 day only, 2 night only,
 //! - sundial_coucher: how many times slower still from 18:00 to 21:00, 1 to 10,
-//! - sundial_pause: 1 stops the clock; it wins over the other two.
+//! - sundial_pause: 1 stops the clock; it wins over the others.
 
 pub mod clock;
 
@@ -20,12 +21,50 @@ const GET_CLOCK_MINUTES: u64 = 0x47DC2440B1E9DDCE;
 pub const MAX_SLOWDOWN: f32 = 20.0;
 pub const MAX_SUNSET: f32 = 10.0;
 
-/// The game hours the sunset setting applies to.
+/// The game hours of the day; the others are the night.
+const DAY: std::ops::Range<i32> = 6..21;
+/// The game hours of the sunset, the end of the day.
 const SUNSET: std::ops::Range<i32> = 18..21;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Moment {
+    Day,
+    Sunset,
+    Night,
+}
+
+impl Moment {
+    fn at(hour: i32) -> Self {
+        if SUNSET.contains(&hour) {
+            Self::Sunset
+        } else if DAY.contains(&hour) {
+            Self::Day
+        } else {
+            Self::Night
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Day => "jour",
+            Self::Sunset => "coucher de soleil",
+            Self::Night => "nuit",
+        }
+    }
+}
+
+/// Which part of the day `sundial_ralenti` slows down.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Period {
+    Both,
+    Day,
+    Night,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Config {
     ralenti: f32,
+    periode: Period,
     coucher: f32,
     pause: bool,
 }
@@ -34,18 +73,28 @@ impl Config {
     fn read(r: &Reglages) -> Self {
         Self {
             ralenti: r.number("sundial_ralenti", 1.0, 1.0, MAX_SLOWDOWN),
+            periode: match r.number("sundial_periode", 0.0, 0.0, 2.0) {
+                1.0 => Period::Day,
+                2.0 => Period::Night,
+                _ => Period::Both,
+            },
             coucher: r.number("sundial_coucher", 1.0, 1.0, MAX_SUNSET),
             pause: r.bool("sundial_pause", false),
         }
     }
 
     /// The slowdown the clock code should work towards: none while stopped.
-    fn factor(self, sunset: bool) -> f32 {
-        match (self.pause, sunset) {
-            (true, _) => 1.0,
-            (false, true) => self.ralenti * self.coucher,
-            (false, false) => self.ralenti,
+    fn factor(self, moment: Moment) -> f32 {
+        if self.pause {
+            return 1.0;
         }
+        let slowed = match self.periode {
+            Period::Both => true,
+            Period::Day => moment != Moment::Night,
+            Period::Night => moment == Moment::Night,
+        };
+        let ralenti = if slowed { self.ralenti } else { 1.0 };
+        if moment == Moment::Sunset { ralenti * self.coucher } else { ralenti }
     }
 }
 
@@ -54,7 +103,7 @@ struct Mod {
     cfg: Config,
     clock: Clock,
     paused_by_us: bool,
-    sunset: bool,
+    moment: Moment,
     next_check: u64,
 }
 
@@ -79,16 +128,14 @@ impl Mod {
         }
     }
 
-    /// Notes whether the sun is setting. The two log lines give the real
-    /// length of a sunset.
+    /// Notes the moment of the day. The log lines give the real length of each.
     fn look_at_the_hour(&mut self) {
         let hour = call_int(GET_CLOCK_HOURS, &[]);
-        let sunset = SUNSET.contains(&hour);
-        if sunset != self.sunset {
-            self.sunset = sunset;
+        let moment = Moment::at(hour);
+        if moment != self.moment {
+            self.moment = moment;
             let minute = call_int(GET_CLOCK_MINUTES, &[]);
-            let what = if sunset { "debut" } else { "fin" };
-            log(&format!("coucher de soleil : {what}, heure du jeu {hour:02}:{minute:02}"));
+            log(&format!("moment : {}, heure du jeu {hour:02}:{minute:02}", moment.name()));
         }
     }
 }
@@ -101,8 +148,8 @@ impl Script for Mod {
             let was_paused = self.cfg.pause;
             self.cfg = Config::read(&self.reglages);
             log(&format!(
-                "reglages : ralenti x{}, coucher de soleil x{}, pause {}",
-                self.cfg.ralenti, self.cfg.coucher, self.cfg.pause
+                "reglages : ralenti x{} ({:?}), coucher de soleil x{}, pause {}",
+                self.cfg.ralenti, self.cfg.periode, self.cfg.coucher, self.cfg.pause
             ));
             if was_paused && !self.cfg.pause {
                 self.pause(false);
@@ -111,13 +158,13 @@ impl Script for Mod {
         if player_ped().is_none() {
             return;
         }
-        let action = self.clock.frame(self.cfg.factor(self.sunset), now);
+        let action = self.clock.frame(self.cfg.factor(self.moment), now);
         self.apply(action);
         if now >= self.next_check {
             self.next_check = now + 500;
             self.look_at_the_hour();
             let current = call_int(GET_MILLISECONDS_PER_GAME_MINUTE, &[]);
-            let (action, note) = self.clock.check(self.cfg.factor(self.sunset), current, now);
+            let (action, note) = self.clock.check(self.cfg.factor(self.moment), current, now);
             if let Some(note) = note {
                 log(&note);
             }
@@ -149,7 +196,7 @@ extern "C" fn script_main() {
             reglages: defaults,
             clock: Clock::new(),
             paused_by_us: false,
-            sunset: false,
+            moment: Moment::Day,
             next_check: 0,
         }
     });
@@ -165,29 +212,39 @@ mod tests {
         Config::read(&Reglages::from_text(text))
     }
 
+    /// The slowdown at noon, at sunset and at night.
+    fn factors(text: &str) -> [f32; 3] {
+        [12, 19, 23].map(|hour| cfg(text).factor(Moment::at(hour)))
+    }
+
     #[test]
     fn pause_wins_over_the_slowdown() {
-        let c = cfg("sundial_ralenti = 1.5\nsundial_coucher = 3\nsundial_pause = 1\n");
-        assert_eq!(c, Config { ralenti: 1.5, coucher: 3.0, pause: true });
-        assert_eq!((c.factor(false), c.factor(true)), (1.0, 1.0));
-        assert_eq!(cfg("sundial_ralenti = 30\n").factor(false), 1.0);
+        let text = "sundial_ralenti = 1.5\nsundial_coucher = 3\nsundial_pause = 1\n";
+        assert!(cfg(text).pause);
+        assert_eq!(factors(text), [1.0; 3]);
+        assert_eq!(factors("sundial_ralenti = 30\n"), [1.0; 3]);
+    }
+
+    #[test]
+    fn the_slowdown_applies_to_the_chosen_period() {
+        assert_eq!(factors("sundial_ralenti = 2\n"), [2.0, 2.0, 2.0]);
+        assert_eq!(factors("sundial_ralenti = 2\nsundial_periode = 1\n"), [2.0, 2.0, 1.0]);
+        assert_eq!(factors("sundial_ralenti = 2\nsundial_periode = 2\n"), [1.0, 1.0, 2.0]);
+        // An unknown period keeps day and night.
+        assert_eq!(factors("sundial_ralenti = 2\nsundial_periode = 7\n"), [2.0, 2.0, 2.0]);
     }
 
     #[test]
     fn the_sunset_multiplies_the_slowdown() {
-        let c = cfg("sundial_ralenti = 1.5\nsundial_coucher = 3\n");
-        assert_eq!((c.factor(false), c.factor(true)), (1.5, 4.5));
-        // Longer sunsets alone, the rest of the day untouched.
-        let c = cfg("sundial_coucher = 2\n");
-        assert_eq!((c.factor(false), c.factor(true)), (1.0, 2.0));
-        // Off: the same as without the setting.
-        let c = cfg("sundial_ralenti = 1.5\n");
-        assert_eq!(c.factor(true), c.factor(false));
+        assert_eq!(factors("sundial_ralenti = 1.5\nsundial_coucher = 3\n"), [1.5, 4.5, 1.5]);
+        assert_eq!(factors("sundial_coucher = 2\n"), [1.0, 2.0, 1.0]);
+        assert_eq!(factors("sundial_ralenti = 2\nsundial_periode = 2\nsundial_coucher = 3\n"), [1.0, 3.0, 2.0]);
     }
 
     #[test]
-    fn the_sunset_runs_from_18_to_21() {
-        let hours: Vec<i32> = (0..24).filter(|h| SUNSET.contains(h)).collect();
-        assert_eq!(hours, [18, 19, 20]);
+    fn the_day_is_cut_at_6_18_and_21() {
+        use Moment::{Day, Night, Sunset};
+        let at = [0, 5, 6, 17, 18, 20, 21, 23].map(Moment::at);
+        assert_eq!(at, [Night, Night, Day, Day, Sunset, Sunset, Night, Night]);
     }
 }

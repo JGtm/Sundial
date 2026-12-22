@@ -1,5 +1,5 @@
     <section label="Sundial">
-      <row label="Ralentir le temps" help="Allonge le jour et la nuit. À 2x, le temps passe deux fois moins vite."
+      <row label="Ralentir le temps" help="À 2x, le temps passe deux fois moins vite. La période se choisit juste en dessous."
            mode="restart" file="mods" key="sundial_ralenti" kind="slider" default="1">
         <choice value="1" label="Non" />
         <choice value="1.5" label="1,5x" />
@@ -10,7 +10,13 @@
         <choice value="10" label="10x" />
         <choice value="20" label="20x" />
       </row>
-      <row label="Allonger le coucher de soleil" help="Ralentit encore le temps de 18 h à 21 h. Se multiplie avec le réglage du dessus."
+      <row label="Période ralentie" help="Jour : de 6 h à 21 h, coucher de soleil compris. Nuit : de 21 h à 6 h."
+           mode="restart" file="mods" key="sundial_periode" kind="slider" default="0">
+        <choice value="0" label="Jour et nuit" />
+        <choice value="1" label="Jour seulement" />
+        <choice value="2" label="Nuit seulement" />
+      </row>
+      <row label="Allonger le coucher de soleil" help="Ralentit encore le temps de 18 h à 21 h. Se multiplie avec « Ralentir le temps »."
            mode="restart" file="mods" key="sundial_coucher" kind="slider" default="1">
         <choice value="1" label="Non" />
         <choice value="1.5" label="1,5x" />
@@ -18,7 +24,7 @@
         <choice value="3" label="3x" />
         <choice value="4" label="4x" />
       </row>
-      <row label="Arrêter le temps" help="Fige l'heure du jeu. Passe avant les deux réglages du dessus."
+      <row label="Arrêter le temps" help="Fige l'heure du jeu. Passe avant les réglages du dessus."
            mode="restart" file="mods" key="sundial_pause" kind="toggle" default="0">
         <choice value="0" label="Non" />
         <choice value="1" label="Oui" />

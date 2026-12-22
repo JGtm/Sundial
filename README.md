@@ -6,7 +6,8 @@ Longer sunsets and slower days for GTA VI (story mode).
 
 | Setting | Effect |
 |---|---|
-| Slow down time | Time passes 1.5 to 20 times slower, day and night |
+| Slow down time | Time passes 1.5 to 20 times slower |
+| Slow down | Day and night, day only (06:00 to 21:00) or night only |
 | Longer sunsets | Time passes 1.5 to 4 times slower still, from 18:00 to 21:00 |
 | Stop time | Freezes the game's clock |
 
