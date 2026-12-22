@@ -1,18 +1,25 @@
 # Sundial
 
-Longer sunsets and slower days for GTA VI (story mode).
+**Make the best light in GTA VI last longer.** Sundial slows down the in-game clock: only at sunset, only by day, only at
+night, or all the time. Story mode only.
 
 *[Version française](README.fr.md)*
 
-| Setting | Effect |
-|---|---|
-| Slow down time | Time passes 1.5 to 20 times slower |
-| Slow down | Day and night, day only (06:00 to 21:00) or night only |
-| Longer sunsets | Time passes 1.5 to 4 times slower still, from 18:00 to 21:00 |
-| Stop time | Freezes the game's clock |
+![One in-game day in real playing time: the sunset lasts three times longer at 3x, and the day or the night twice as long at 2x](docs/day.svg)
 
-The two slowdowns multiply: 1.5x with 3x sunsets gives 4.5x between 18:00 and 21:00.
-Leave the first one off to lengthen sunsets only.
+## What you can set
+
+In the game, under Settings > Mods, with no restart needed:
+
+| Setting | Choices | What it does |
+|---|---|---|
+| Slow down time | Off, 1.5x to 20x | At 2x, time passes half as fast |
+| Slow down | Day and night, day only, night only | When the setting above applies. Day is 06:00 to 21:00 |
+| Longer sunsets | Off, 1.5x to 4x | Slows time down from 18:00 to 21:00 |
+| Stop time | Off, On | Freezes the clock at the current hour |
+
+**Just want longer sunsets?** Leave "Slow down time" off and set "Longer sunsets" to 3x.
+With both on, they multiply: 1.5x and 3x give 4.5x at sunset.
 
 ## Good to know
 

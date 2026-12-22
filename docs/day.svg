@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 350" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title id="t">What each Sundial setting makes longer</title>
+<desc id="d">One in-game day drawn as real playing time. Longer sunsets at 3x makes the sunset three times longer. Slow down at 2x doubles the day, or the night.</desc>
+<rect width="840" height="350" rx="8" fill="#ffffff"/>
+<text x="24" y="36" font-size="19" font-weight="600" fill="#191919">One in-game day, in real playing time</text>
+<rect x="24" y="58" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="43" y="69" font-size="13" fill="#666666">Day, 06:00 to 18:00</text>
+<rect x="214" y="58" width="12" height="12" rx="3" fill="#eb6834"/>
+<text x="233" y="69" font-size="13" fill="#666666">Sunset, 18:00 to 21:00</text>
+<rect x="404" y="58" width="12" height="12" rx="3" fill="#6a4ce2"/>
+<text x="423" y="69" font-size="13" fill="#666666">Night, 21:00 to 06:00</text>
+<text x="24" y="124" font-size="14" fill="#191919">Without Sundial</text>
+<rect x="210" y="104" width="178" height="30" rx="3" fill="#257de0"/>
+<rect x="390" y="104" width="43" height="30" rx="3" fill="#eb6834"/>
+<rect x="435" y="104" width="133" height="30" rx="3" fill="#6a4ce2"/>
+<text x="24" y="176" font-size="14" fill="#191919">Longer sunsets <tspan font-weight="600">3x</tspan></text>
+<rect x="210" y="156" width="178" height="30" rx="3" fill="#257de0"/>
+<rect x="390" y="156" width="133" height="30" rx="3" fill="#eb6834"/>
+<rect x="525" y="156" width="133" height="30" rx="3" fill="#6a4ce2"/>
+<text x="24" y="228" font-size="14" fill="#191919">Slow down, day only <tspan font-weight="600">2x</tspan></text>
+<rect x="210" y="208" width="358" height="30" rx="3" fill="#257de0"/>
+<rect x="570" y="208" width="88" height="30" rx="3" fill="#eb6834"/>
+<rect x="660" y="208" width="133" height="30" rx="3" fill="#6a4ce2"/>
+<text x="24" y="280" font-size="14" fill="#191919">Slow down, night only <tspan font-weight="600">2x</tspan></text>
+<rect x="210" y="260" width="178" height="30" rx="3" fill="#257de0"/>
+<rect x="390" y="260" width="43" height="30" rx="3" fill="#eb6834"/>
+<rect x="435" y="260" width="268" height="30" rx="3" fill="#6a4ce2"/>
+<text x="24" y="330" font-size="12" fill="#666666">Simplified: every hour is drawn the same length without the mod. In the game, nights already pass faster.</text>
+</svg>
