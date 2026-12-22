@@ -13,6 +13,8 @@ Install it and play: **sunsets last three times longer**, and nothing else chang
 
 With [Native Settings](https://git.gtahub.st/rdtg/native-settings), Sundial gets its own tab in the game's Settings:
 
+![The Sundial settings in the game's menu: slow down time, slow down by day or night, longer sunsets, stop time](docs/menu.png)
+
 | Setting | Choices | What it does |
 |---|---|---|
 | Longer sunsets | Off, 1.5x to 4x (3x by default) | Slows time down from 18:00 to 21:00 |
