@@ -4,45 +4,45 @@ Des couchers de soleil plus longs et des journées plus lentes dans GTA VI (mode
 
 *[English version](README.md)*
 
-| Réglage | Effet |
-|---|---|
-| Ralentir le temps | Le temps passe 1,5 à 20 fois plus lentement |
-| Période ralentie | Jour et nuit, jour seulement (6 h à 21 h) ou nuit seulement |
-| Allonger le coucher de soleil | Le temps passe encore 1,5 à 4 fois plus lentement, de 18 h à 21 h |
-| Arrêter le temps | Fige l'heure du jeu |
+Une fois installé, **le coucher de soleil dure trois fois plus longtemps**, et rien d'autre ne change.
 
-Les deux ralentis se multiplient : 1,5x avec un coucher de soleil à 3x donne 4,5x entre 18 h et 21 h.
-Pour allonger seulement les couchers de soleil, laisser le premier réglage sur Non.
+Avec [Native Settings](https://git.gtahub.st/rdtg/native-settings), Sundial a son onglet dans les paramètres du jeu :
+
+| Réglage | Choix | Effet |
+|---|---|---|
+| Allonger le coucher de soleil | Non, 1,5x à 4x (3x au départ) | Ralentit le temps de 18 h à 21 h |
+| Ralentir le temps | Non, 1,5x à 20x | À 2x, le temps passe deux fois moins vite |
+| Période ralentie | Jour et nuit, jour seulement, nuit seulement | Quand le réglage précédent s'applique. Jour : 6 h à 21 h |
+| Arrêter le temps | Non, Oui | Fige l'heure du jeu |
+
+Un changement s'applique en 2 secondes, sans relancer. Les deux premiers se multiplient : 3x et 1,5x donnent 4,5x.
 
 ## Bon à savoir
 
 - Le jeu a son propre rythme : il change de vitesse en cours de partie, et la nuit passe plus vite que la soirée.
   Sundial ralentit ce rythme, il ne le remplace pas.
-- Le mod reste actif en mission. Si une mission attend une heure précise, couper le ralenti.
+- Le mod reste actif en mission. Si une mission attend une heure précise, couper les ralentis.
 - Tout ce qui se compte en heures de jeu prend plus de temps réel.
 - L'heure peut reculer de quelques secondes de jeu quand la vitesse change.
 
 ## Installer
 
-Il faut GTA VI 1.0.2.1 avec [ViceHook](https://github.com/0x000NULL/vicehook) 0.9.0. Jeu fermé :
+Il faut GTA VI 1.0.2.1 avec VODKA et [ViceHook](https://github.com/0x000NULL/vicehook) 0.9.0.
 
-1. Copier `Sundial.asi` dans le dossier `mods`.
-2. Ajouter les lignes de `menu/ReglagesMods-sundial.ini` à `mods/ReglagesMods.ini`.
-3. Pour le menu du jeu (Native Settings), ajouter `menu/NativeSettings-sundial.fr.xml` à l'onglet Mods de
-   `mods/NativeSettings.xml`.
+Télécharger le zip dans les [versions publiées](https://github.com/JGtm/Sundial/releases). Jeu fermé, copier son dossier
+`mods` à côté de `vodka.exe`. Pour retirer le mod, supprimer `mods\Sundial.asi`.
 
-Retirer `Horloge.asi` s'il est là : Sundial le remplace. Le journal est dans `mods/ViceHook.log`, lignes `[Sundial]`.
+### Réglages dans le menu du jeu (conseillé)
 
-## Compiler
+1. Installer [Native Settings](https://git.gtahub.st/rdtg/native-settings/releases), édition VISE (il faut
+   [VISE](https://github.com/letilav0/VISE)).
+2. Ouvrir son `NativeSettings.xml` avec un éditeur de texte. Coller le contenu de `menu\NativeSettings-sundial.fr.xml` du zip
+   juste au-dessus de la dernière ligne, `</native-settings>`, puis enregistrer.
+3. Lancer le jeu et ouvrir Paramètres > Sundial.
 
-Rust (`x86_64-pc-windows-msvc`) et les Build Tools C++ de Visual Studio.
+Sans Native Settings, copier `menu\ReglagesMods.ini` du zip dans le dossier `mods` et le modifier là. Si ce fichier existe
+déjà, y ajouter les lignes. Un choix fait dans le menu du jeu passe avant ce fichier.
 
-```powershell
-cargo test --release
-cargo build --release
-```
+En cas de problème, chercher `[Sundial]` dans `mods\ViceHook.log`. Pour compiler, voir le [README en anglais](README.md#build).
 
-Copier `target\release\sundial.dll` sous le nom `Sundial.asi`. Pour vérifier le chargement avant l'essai en jeu :
-`.\target\release\verif-chargement.exe .\target\release\sundial.dll`
-
-Licence MIT.
+Licence MIT. Mod de fan, sans lien avec Rockstar Games ni Take-Two Interactive.

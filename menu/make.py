@@ -8,6 +8,7 @@ PERIODS = ["0", "1", "2"]
 SUNSETS = ["1", "1.5", "2", "3", "4"]
 TEXTS = {
     "en": {
+        "paste": "  <!-- Paste this in NativeSettings.xml, just above </native-settings>. -->",
         "off": "Off", "on": "On", "comma": False,
         "periods": ["Day and night", "Day only", "Night only"],
         "sundial_ralenti": ("Slow down time", "At 2x, time passes half as fast. Choose when just below."),
@@ -16,6 +17,7 @@ TEXTS = {
         "sundial_pause": ("Stop time", "Freezes the game's clock. Overrides the settings above."),
     },
     "fr": {
+        "paste": "  <!-- A coller dans NativeSettings.xml, juste au-dessus de </native-settings>. -->",
         "off": "Non", "on": "Oui", "comma": True,
         "periods": ["Jour et nuit", "Jour seulement", "Nuit seulement"],
         "sundial_ralenti": ("Ralentir le temps", "À 2x, le temps passe deux fois moins vite. La période se choisit juste en dessous."),
@@ -29,7 +31,7 @@ TEXTS = {
 def row(t, key, kind, default, choices):
     label, help_ = t[key]
     lines = [f"      <row label={quoteattr(label)} help={quoteattr(help_)}",
-             f'           mode="restart" file="mods" key="{key}" kind="{kind}" default="{default}">']
+             f'           mode="restart" file="settings" key="{key}" kind="{kind}" default="{default}">']
     lines += [f'        <choice value="{v}" label="{l}" />' for v, l in choices]
     return lines + ["      </row>"]
 
@@ -39,11 +41,11 @@ def speeds(t, values):
 
 
 for lang, t in TEXTS.items():
-    lines = ['    <section label="Sundial">']
+    lines = [t["paste"], '  <tab type="custom" label="Sundial">', '    <section label="Sundial">']
     lines += row(t, "sundial_ralenti", "slider", "1", speeds(t, SPEEDS))
     lines += row(t, "sundial_periode", "slider", "0", list(zip(PERIODS, t["periods"])))
-    lines += row(t, "sundial_coucher", "slider", "1", speeds(t, SUNSETS))
+    lines += row(t, "sundial_coucher", "slider", "3", speeds(t, SUNSETS))
     lines += row(t, "sundial_pause", "toggle", "0", [("0", t["off"]), ("1", t["on"])])
-    text = "\n".join(lines + ["    </section>", ""])
-    ElementTree.fromstring(text)
+    text = "\n".join(lines + ["    </section>", "  </tab>", ""])
+    ElementTree.fromstring(f"<x>{text}</x>")
     Path(__file__).with_name(f"NativeSettings-sundial.{lang}.xml").write_text(text, encoding="utf-8", newline="\n")

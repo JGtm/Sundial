@@ -3,11 +3,24 @@
 //! native Settings menu does, since it writes the same file.
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 /// How often the file's date is checked, in milliseconds.
 const CHECK_EVERY: u64 = 2000;
+
+/// The settings.ini the original Native Settings writes, found the way it does
+/// (catalog.rs of its revision 4458554).
+pub fn native_settings_file(larp_data: Option<OsString>, local: Option<OsString>, exe: &Path) -> PathBuf {
+    larp_data
+        .filter(|p| !p.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| local.map(|p| PathBuf::from(p).join("larp").join("data")))
+        .unwrap_or_else(|| exe.parent().and_then(Path::parent).unwrap_or(Path::new("")).join("data"))
+        .join("7952987A")
+        .join("settings.ini")
+}
 
 #[derive(Default)]
 pub struct Reglages {
@@ -38,6 +51,13 @@ impl Reglages {
 
     pub fn from_text(text: &str) -> Self {
         Self { values: parse(text), ..Self::default() }
+    }
+
+    /// These values, completed by the ones only `base` has.
+    pub fn over(&self, base: &Self) -> Self {
+        let mut values = base.values.clone();
+        values.extend(self.values.clone());
+        Self { values, ..Self::default() }
     }
 
     /// 1/0, oui/non, on/off, true/false. Anything else gives the default.
@@ -83,6 +103,22 @@ mod tests {
         assert_eq!(r.number("sundial_ralenti", 1.0, 1.0, 20.0), 2.5);
         assert!(r.bool("sundial_pause", false));
         assert!(r.bool("absent", true));
+    }
+
+    #[test]
+    fn the_first_file_wins_and_the_other_completes_it() {
+        let r = Reglages::from_text("a = 2\n").over(&Reglages::from_text("a = 5\nb = 6\n"));
+        assert_eq!((r.number("a", 1.0, 1.0, 9.0), r.number("b", 1.0, 1.0, 9.0)), (2.0, 6.0));
+    }
+
+    #[test]
+    fn finds_the_file_of_native_settings() {
+        let end = Path::new("7952987A").join("settings.ini");
+        let exe = Path::new("jeu").join("bin").join("vodka.exe");
+        let find = |a: Option<&str>, b: Option<&str>| native_settings_file(a.map(Into::into), b.map(Into::into), &exe);
+        assert_eq!(find(Some("d"), Some("l")), Path::new("d").join(&end));
+        assert_eq!(find(Some(""), Some("l")), Path::new("l").join("larp").join("data").join(&end));
+        assert_eq!(find(None, None), Path::new("jeu").join("data").join(&end));
     }
 
     #[test]
