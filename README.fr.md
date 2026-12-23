@@ -6,7 +6,7 @@ Des couchers de soleil plus longs et des journées plus lentes dans GTA VI (mode
 
 Une fois installé, **le coucher de soleil dure trois fois plus longtemps**, et rien d'autre ne change.
 
-Avec [Native Settings](https://git.gtahub.st/rdtg/native-settings), Sundial a son onglet dans les paramètres du jeu :
+Avec Native Settings, Sundial a son onglet dans les paramètres du jeu :
 
 | Réglage | Choix | Effet |
 |---|---|---|
@@ -34,7 +34,7 @@ Télécharger le zip dans les [versions publiées](https://github.com/JGtm/Sundi
 
 ### Réglages dans le menu du jeu (conseillé)
 
-1. Installer [Native Settings](https://git.gtahub.st/rdtg/native-settings/releases), édition VISE (il faut
+1. Installer Native Settings, édition VISE (il faut
    [VISE](https://github.com/letilav0/VISE)).
 2. Ouvrir son `NativeSettings.xml` avec un éditeur de texte. Coller le contenu de `menu\NativeSettings-sundial.fr.xml` du zip
    juste au-dessus de la dernière ligne, `</native-settings>`, puis enregistrer.

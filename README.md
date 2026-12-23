@@ -11,7 +11,7 @@ night, or all the time. Story mode only.
 
 Install it and play: **sunsets last three times longer**, and nothing else changes.
 
-With [Native Settings](https://git.gtahub.st/rdtg/native-settings), Sundial gets its own tab in the game's Settings:
+With Native Settings, Sundial gets its own tab in the game's Settings:
 
 ![The Sundial settings in the game's menu: slow down time, slow down by day or night, longer sunsets, stop time](docs/menu.png)
 
@@ -41,7 +41,7 @@ next to `vodka.exe`. To remove the mod, delete `mods\Sundial.asi`.
 
 ### Settings in the game's menu (recommended)
 
-1. Install [Native Settings](https://git.gtahub.st/rdtg/native-settings/releases), the VISE edition (it needs
+1. Install Native Settings, the VISE edition (it needs
    [VISE](https://github.com/letilav0/VISE)).
 2. Open its `NativeSettings.xml` with a text editor. Paste the content of `menu\NativeSettings-sundial.en.xml` from the zip
    just above the last line, `</native-settings>`, and save.
