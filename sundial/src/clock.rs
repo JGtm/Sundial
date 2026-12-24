@@ -38,8 +38,10 @@ const CLOSE: i32 = 3;
 /// The speeds the game was seen choosing, the usual one in play first.
 const GAME_SPEEDS: [i32; 2] = [5000, 2500];
 
+/// The speed to ask for. Rounded to ten first, so that it always ends in the
+/// mark: 2500 slowed 2.25 times gives 5637, not 5632.
 fn target(base: i32, factor: f32) -> i32 {
-    (base as f32 * factor).round() as i32 + MARK
+    (base as f32 * factor / 10.0).round() as i32 * 10 + MARK
 }
 
 pub struct Clock {
@@ -211,6 +213,27 @@ mod tests {
         // The settings or the hour changed meanwhile.
         assert_eq!(Clock::new().check(1.5, 22507, 0).0, Action::SetMsPerMinute(7507));
         assert_eq!(Clock::new().check(1.0, 22507, 0).0, Action::SetMsPerMinute(5000));
+    }
+
+    #[test]
+    fn every_slowdown_is_recognised_after_a_hot_reload() {
+        // 1.5 x 1.5 on 2500 gives 5625, not a multiple of 10; 1.23 can be typed in the ini.
+        for slowdown in [1.5, 1.0, 2.0, 3.0, 4.0, 6.0, 10.0, 20.0, 1.23] {
+            for sunset in [1.0, 1.5, 2.0, 3.0, 4.0, 10.0, 1.37] {
+                let factor: f32 = slowdown * sunset;
+                if factor <= 1.0 {
+                    continue;
+                }
+                for base in GAME_SPEEDS {
+                    let Action::SetMsPerMinute(left) = Clock::new().check(factor, base, 0).0 else {
+                        panic!("nothing asked for x{factor} on {base}");
+                    };
+                    let mut c = Clock::new();
+                    assert_eq!(c.check(factor, left, 0).0, Action::None, "x{factor} on {base}");
+                    assert_eq!(c.base(), Some(base), "x{factor} on {base}");
+                }
+            }
+        }
     }
 
     #[test]
