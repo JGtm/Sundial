@@ -11,17 +11,19 @@ Avec Native Settings, Sundial a son onglet dans les paramètres du jeu :
 | Réglage | Choix | Effet |
 |---|---|---|
 | Allonger le coucher de soleil | Non, 1,5x à 4x (3x au départ) | Ralentit le temps de 18 h à 21 h |
-| Ralentir le temps | Non, 1,5x à 20x | À 2x, le temps passe deux fois moins vite |
-| Période ralentie | Jour et nuit, jour seulement, nuit seulement | Quand le réglage précédent s'applique. Jour : 6 h à 21 h |
+| Vitesse du temps | Normale, 1,5x à 20x plus lent, 2x à 10x plus vite | À 2x plus lent, une journée dure deux fois plus longtemps |
+| Période concernée | Jour et nuit, jour seulement, nuit seulement | Quand le réglage précédent s'applique. Jour : 6 h à 21 h |
+| Régler l'heure | Non, ou une heure comme 18 h 30 | Passe à cette heure une fois, puis le temps continue. Le réglage revient seul sur Non |
 | Arrêter le temps | Non, Oui | Fige l'heure du jeu |
 
-Un changement s'applique en 2 secondes, sans relancer. Les deux premiers se multiplient : 3x et 1,5x donnent 4,5x.
+Un changement s'applique en 2 secondes, sans relancer ; l'heure prend quelques secondes de plus. Les deux premiers se
+multiplient : 3x et 1,5x plus lent donnent 4,5x.
 
 ## Bon à savoir
 
 - Le jeu a son propre rythme : il change de vitesse en cours de partie, et la nuit passe plus vite que la soirée.
   Sundial ralentit ce rythme, il ne le remplace pas.
-- Le mod reste actif en mission. Si une mission attend une heure précise, couper les ralentis.
+- Le mod reste actif en mission. Si une mission attend une heure précise, couper les ralentis. Ne pas régler l'heure pendant une mission.
 - Tout ce qui se compte en heures de jeu prend plus de temps réel.
 - L'heure peut reculer de quelques secondes de jeu quand la vitesse change.
 

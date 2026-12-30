@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -49,6 +50,11 @@ impl Reglages {
         changed
     }
 
+    /// Reads the file again at the next refresh, without waiting.
+    pub fn read_soon(&mut self) {
+        self.next_check = 0;
+    }
+
     pub fn from_text(text: &str) -> Self {
         Self { values: parse(text), ..Self::default() }
     }
@@ -79,6 +85,52 @@ impl Reglages {
     }
 }
 
+/// Gives `key` another value where the file already has it, and touches nothing
+/// else. The file is replaced in one go, as Native Settings does, and left alone
+/// if something else wrote it meanwhile. Returns true when it was written.
+pub fn change(path: &Path, key: &str, value: &str) -> io::Result<bool> {
+    let before = match std::fs::read_to_string(path) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
+        text => text?,
+    };
+    let after = with_value(&before, key, value);
+    if after == before {
+        return Ok(false);
+    }
+    let temporary = path.with_extension(format!("sundial-{}.tmp", std::process::id()));
+    let written = std::fs::write(&temporary, after).and_then(|()| {
+        if std::fs::read_to_string(path)? != before {
+            return Err(io::Error::other("the settings file changed meanwhile"));
+        }
+        std::fs::rename(&temporary, path)
+    });
+    if written.is_err() {
+        let _ = std::fs::remove_file(&temporary);
+    }
+    written.map(|()| true)
+}
+
+fn with_value(text: &str, key: &str, value: &str) -> String {
+    text.split_inclusive('\n')
+        .map(|line| {
+            let end = line.find([';', '#', '\r', '\n']).unwrap_or(line.len());
+            let (pair, rest) = line.split_at(end);
+            match pair.split_once('=') {
+                Some((name, old)) if name.trim_start_matches('\u{feff}').trim().eq_ignore_ascii_case(key) => {
+                    let old_value = old.trim();
+                    if old_value == value {
+                        return line.to_owned();
+                    }
+                    let spaces = &old[old.trim_end().len()..];
+                    let before = if old.starts_with(' ') { " " } else { "" };
+                    format!("{name}={before}{value}{}{rest}", if old_value.is_empty() { "" } else { spaces })
+                }
+                _ => line.to_owned(),
+            }
+        })
+        .collect()
+}
+
 fn parse(text: &str) -> BTreeMap<String, String> {
     text.trim_start_matches('\u{feff}')
         .lines()
@@ -103,6 +155,32 @@ mod tests {
         assert_eq!(r.number("sundial_ralenti", 1.0, 1.0, 20.0), 2.5);
         assert!(r.bool("sundial_pause", false));
         assert!(r.bool("absent", true));
+    }
+
+    #[test]
+    fn changes_one_value_and_keeps_the_rest() {
+        let text = "\u{feff}; sundial_heure = 3\r\n[a]\r\nsundial_heure = 18.5 ; ici\r\nautre=2\r\nsundial_heures = 4";
+        assert_eq!(
+            with_value(text, "sundial_heure", "-1"),
+            "\u{feff}; sundial_heure = 3\r\n[a]\r\nsundial_heure = -1 ; ici\r\nautre=2\r\nsundial_heures = 4"
+        );
+        assert_eq!(with_value("autre=2", "autre", "3"), "autre=3");
+        assert_eq!(with_value("b = 1\n", "autre", "3"), "b = 1\n");
+    }
+
+    #[test]
+    fn writes_the_file_only_when_the_value_changes() {
+        let folder = std::env::temp_dir().join(format!("sundial-test-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("settings.ini");
+        assert!(!change(&path, "a", "1").unwrap());
+        assert!(!path.exists());
+        std::fs::write(&path, "a = 2\nb = 3\n").unwrap();
+        assert!(change(&path, "a", "1").unwrap());
+        assert!(!change(&path, "a", "1").unwrap());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "a = 1\nb = 3\n");
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

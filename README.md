@@ -1,7 +1,7 @@
 # Sundial
 
 **Make the best light in GTA VI last longer.** Sundial slows down the in-game clock: only at sunset, only by day, only at
-night, or all the time. Story mode only.
+night, or all the time. It can also speed it up, set the hour or stop it. Story mode only.
 
 *[Version française](README.fr.md)*
 
@@ -13,22 +13,25 @@ Install it and play: **sunsets last three times longer**, and nothing else chang
 
 With Native Settings, Sundial gets its own tab in the game's Settings:
 
-![The Sundial settings in the game's menu: slow down time, slow down by day or night, longer sunsets, stop time](docs/menu.png)
+![The Sundial settings in the game's menu: time speed, when it applies, longer sunsets, set the time, stop time](docs/menu.png)
 
 | Setting | Choices | What it does |
 |---|---|---|
 | Longer sunsets | Off, 1.5x to 4x (3x by default) | Slows time down from 18:00 to 21:00 |
-| Slow down time | Off, 1.5x to 20x | At 2x, time passes half as fast |
-| Slow down | Day and night, day only, night only | When the setting above applies. Day is 06:00 to 21:00 |
+| Time speed | Normal, 1.5x to 20x slower, 2x to 10x faster | At 2x slower, a day lasts twice as long |
+| Speed applies | Day and night, day only, night only | When the setting above applies. Day is 06:00 to 21:00 |
+| Set the time | Off, or an hour such as 18:30 | Jumps to that hour once, then time goes on. The setting goes back to Off by itself |
 | Stop time | Off, On | Freezes the clock at the current hour |
 
-A change applies within 2 seconds, with no restart. The first two multiply: 3x and 1.5x give 4.5x at sunset.
+A change applies within 2 seconds, with no restart; the hour takes a few more. The first two multiply: 3x and 1.5x slower
+give 4.5x at sunset.
 
 ## Good to know
 
 - The game has its own rhythm: it changes speed during play, and nights run faster than evenings. Sundial slows that
   rhythm down, it does not replace it.
-- The mod stays active during missions. If a mission waits for a given hour, turn the slowdowns off.
+- The mod stays active during missions. If a mission waits for a given hour, turn the slowdowns off. Do not set the hour
+  during a mission.
 - Anything counted in game hours takes longer in real time.
 - The hour may step back by a few game seconds when the speed changes.
 

@@ -1,4 +1,4 @@
-//! Slowing the game clock.
+//! Slowing the game clock, or speeding it up (a factor under 1).
 //!
 //! The game changes its own speed while playing (2500 or 5000 ms per minute seen
 //! on 22/12/2026), so the slowdown always applies to the last speed the game
@@ -22,7 +22,11 @@ enum Mode {
     /// Not started, or slowdown 1.
     Off,
     /// Setting milliseconds per game minute; counts the reads that did not match.
-    Rate { asked: i32, misses: u32 },
+    /// `before` is the game's speed before the first of them.
+    Rate { asked: i32, misses: u32, before: i32 },
+    /// The game refused this faster speed, and pauses cannot speed time up:
+    /// wait for another setting.
+    Refused { factor: f32 },
     /// Pausing part of the time. `paused` is the state we last asked for, `since` when.
     Pauses { paused: bool, since: u64 },
 }
@@ -77,6 +81,21 @@ impl Clock {
         self.base
     }
 
+    /// The game does not take the speed asked for: back to its own.
+    fn give_up(&mut self, factor: f32, current: i32, before: i32, now: u64) -> (Action, Option<String>) {
+        // What was read since may be a limit of the game, not its choice.
+        self.base = Some(before);
+        let next = if factor < 1.0 {
+            self.mode = Mode::Refused { factor };
+            "temps accelere refuse"
+        } else {
+            self.rate_failed = true;
+            self.mode = Mode::Pauses { paused: false, since: now };
+            "passage au ralenti par pauses"
+        };
+        (Action::SetMsPerMinute(before), Some(format!("le jeu garde {current} ms par minute, {next} (x{factor})")))
+    }
+
     #[cfg(test)]
     pub fn using_pauses(&self) -> bool {
         matches!(self.mode, Mode::Pauses { .. })
@@ -90,9 +109,14 @@ impl Clock {
         // wrong guess lasts until the game next changes its speed.
         if self.base.is_none() && current > 0 && current % 10 == MARK {
             let base = GAME_SPEEDS.into_iter().find(|&b| target(b, factor) == current);
-            self.base = Some(base.unwrap_or(GAME_SPEEDS[0]));
-            self.mode = Mode::Rate { asked: current, misses: 0 };
+            let base = base.unwrap_or(GAME_SPEEDS[0]);
+            self.base = Some(base);
+            self.mode = Mode::Rate { asked: current, misses: 0, before: base };
         }
+        if matches!(self.mode, Mode::Refused { factor: refused } if refused != factor) {
+            self.mode = Mode::Off;
+        }
+        let known = self.base;
         // A speed we did not ask for is the game's own choice.
         let ours = matches!(self.mode, Mode::Rate { asked, .. } if (current - asked).abs() <= CLOSE);
         if current > 0 && !ours {
@@ -103,7 +127,7 @@ impl Clock {
             return (Action::None, None);
         };
         let target = target(base, factor);
-        if factor <= 1.0 {
+        if (factor - 1.0).abs() < 0.001 {
             return match std::mem::replace(&mut self.mode, Mode::Off) {
                 Mode::Rate { .. } if ours => (Action::SetMsPerMinute(base), Some("vitesse normale".into())),
                 Mode::Pauses { paused: true, .. } => (Action::Pause(false), Some("vitesse normale".into())),
@@ -111,45 +135,41 @@ impl Clock {
             };
         }
         match self.mode {
+            // Pauses only slow time down.
+            Mode::Off if self.rate_failed && factor < 1.0 => (Action::None, None),
             Mode::Off if self.rate_failed => {
                 self.mode = Mode::Pauses { paused: false, since: now };
                 (Action::None, Some(format!("ralenti x{factor} par pauses")))
             }
             Mode::Off => {
-                self.mode = Mode::Rate { asked: target, misses: 0 };
+                self.mode = Mode::Rate { asked: target, misses: 0, before: base };
                 (
                     Action::SetMsPerMinute(target),
                     Some(format!("{base} ms par minute de jeu, demande {target} (x{factor})")),
                 )
             }
-            Mode::Rate { asked, misses } if ours && asked == target => {
+            Mode::Rate { asked, misses, .. } if ours && asked == target => {
                 let note = (misses > 0).then(|| format!("le jeu a pris {target} ms par minute"));
-                self.mode = Mode::Rate { asked, misses: 0 };
+                self.mode = Mode::Rate { asked, misses: 0, before: base };
                 (Action::None, note)
             }
             // The slowdown was changed in the settings.
             Mode::Rate { .. } if ours => {
-                self.mode = Mode::Rate { asked: target, misses: 0 };
+                self.mode = Mode::Rate { asked: target, misses: 0, before: base };
                 (Action::SetMsPerMinute(target), Some(format!("demande {target} (x{factor})")))
             }
-            Mode::Rate { misses, .. } if misses + 1 >= MAX_MISSES => {
-                self.rate_failed = true;
-                self.mode = Mode::Pauses { paused: false, since: now };
-                (
-                    Action::SetMsPerMinute(base),
-                    Some(format!(
-                        "le jeu garde {current} ms par minute, passage au ralenti par pauses (x{factor})"
-                    )),
-                )
+            Mode::Rate { misses, before, .. } if misses + 1 >= MAX_MISSES => {
+                self.give_up(factor, current, before, now)
             }
-            Mode::Rate { misses, .. } => {
-                self.mode = Mode::Rate { asked: target, misses: misses + 1 };
+            Mode::Rate { misses, before, .. } => {
+                let before = if misses == 0 { known.unwrap_or(base) } else { before };
+                self.mode = Mode::Rate { asked: target, misses: misses + 1, before };
                 (
                     Action::SetMsPerMinute(target),
                     Some(format!("le jeu passe a {base} ms par minute, demande {target} (x{factor})")),
                 )
             }
-            Mode::Pauses { .. } => (Action::None, None),
+            Mode::Pauses { .. } | Mode::Refused { .. } => (Action::None, None),
         }
     }
 
@@ -158,6 +178,9 @@ impl Clock {
         let (Some(base), Mode::Pauses { paused, since }) = (self.base, self.mode) else {
             return Action::None;
         };
+        if factor <= 1.0 && !paused {
+            return Action::None;
+        }
         let run = base.max(1) as u64;
         let hold = (base as f32 * (factor - 1.0)).max(0.0) as u64;
         let span = if paused { hold } else { run };
@@ -218,10 +241,10 @@ mod tests {
     #[test]
     fn every_slowdown_is_recognised_after_a_hot_reload() {
         // 1.5 x 1.5 on 2500 gives 5625, not a multiple of 10; 1.23 can be typed in the ini.
-        for slowdown in [1.5, 1.0, 2.0, 3.0, 4.0, 6.0, 10.0, 20.0, 1.23] {
+        for slowdown in [1.5, 1.0, 2.0, 3.0, 4.0, 6.0, 10.0, 20.0, 1.23, 0.1, 0.25, 0.5] {
             for sunset in [1.0, 1.5, 2.0, 3.0, 4.0, 10.0, 1.37] {
                 let factor: f32 = slowdown * sunset;
-                if factor <= 1.0 {
+                if factor == 1.0 {
                     continue;
                 }
                 for base in GAME_SPEEDS {
@@ -234,6 +257,33 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_factor_under_one_speeds_time_up() {
+        let mut c = Clock::new();
+        assert_eq!(c.check(0.5, 5000, 0).0, Action::SetMsPerMinute(2507));
+        assert_eq!(c.check(0.5, 2507, 500).0, Action::None);
+        assert_eq!(c.base(), Some(5000));
+        // The game changes its own speed: still twice as fast.
+        assert_eq!(c.check(0.5, 2500, 1000).0, Action::SetMsPerMinute(1257));
+        assert_eq!(c.check(1.0, 1257, 1500).0, Action::SetMsPerMinute(2500));
+    }
+
+    #[test]
+    fn a_refused_faster_speed_gives_the_games_own_back() {
+        // The game keeps at least 1000: that is a limit, not a speed it chose.
+        let mut c = Clock::new();
+        c.check(0.1, 5000, 0);
+        c.check(0.1, 1000, 500);
+        c.check(0.1, 1000, 1000);
+        assert_eq!(c.check(0.1, 1000, 1500).0, Action::SetMsPerMinute(5000));
+        assert_eq!(c.check(0.1, 5000, 2000), (Action::None, None));
+        assert_eq!(c.frame(0.1, 60_000), Action::None);
+        assert!(!c.using_pauses());
+        // Another setting is tried, and slowing down still works.
+        assert_eq!(c.check(2.0, 5000, 2500).0, Action::SetMsPerMinute(10007));
+        assert_eq!(c.check(2.0, 10007, 3000).0, Action::None);
     }
 
     #[test]

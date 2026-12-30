@@ -1,24 +1,27 @@
   <!-- A coller dans NativeSettings.xml, juste au-dessus de </native-settings>. -->
   <tab type="custom" label="Sundial">
     <section label="Sundial">
-      <row label="Ralentir le temps" help="À 2x, le temps passe deux fois moins vite. La période se choisit juste en dessous."
+      <row label="Vitesse du temps" help="2x plus lent : une journée dure deux fois plus longtemps. La période se choisit juste en dessous."
            mode="restart" file="settings" key="sundial_ralenti" kind="slider" default="1">
-        <choice value="1" label="Non" />
-        <choice value="1.5" label="1,5x" />
-        <choice value="2" label="2x" />
-        <choice value="3" label="3x" />
-        <choice value="4" label="4x" />
-        <choice value="6" label="6x" />
-        <choice value="10" label="10x" />
-        <choice value="20" label="20x" />
+        <choice value="0.1" label="10x plus vite" />
+        <choice value="0.25" label="4x plus vite" />
+        <choice value="0.5" label="2x plus vite" />
+        <choice value="1" label="Normale" />
+        <choice value="1.5" label="1,5x plus lent" />
+        <choice value="2" label="2x plus lent" />
+        <choice value="3" label="3x plus lent" />
+        <choice value="4" label="4x plus lent" />
+        <choice value="6" label="6x plus lent" />
+        <choice value="10" label="10x plus lent" />
+        <choice value="20" label="20x plus lent" />
       </row>
-      <row label="Période ralentie" help="Jour : de 6 h à 21 h, coucher de soleil compris. Nuit : de 21 h à 6 h."
+      <row label="Période concernée" help="Jour : de 6 h à 21 h, coucher de soleil compris. Nuit : de 21 h à 6 h."
            mode="restart" file="settings" key="sundial_periode" kind="slider" default="0">
         <choice value="0" label="Jour et nuit" />
         <choice value="1" label="Jour seulement" />
         <choice value="2" label="Nuit seulement" />
       </row>
-      <row label="Allonger le coucher de soleil" help="Ralentit encore le temps de 18 h à 21 h. Se multiplie avec « Ralentir le temps »."
+      <row label="Allonger le coucher de soleil" help="Ralentit encore le temps de 18 h à 21 h. Se multiplie avec « Vitesse du temps »."
            mode="restart" file="settings" key="sundial_coucher" kind="slider" default="3">
         <choice value="1" label="Non" />
         <choice value="1.5" label="1,5x" />
@@ -26,7 +29,36 @@
         <choice value="3" label="3x" />
         <choice value="4" label="4x" />
       </row>
-      <row label="Arrêter le temps" help="Fige l'heure du jeu. Passe avant les réglages du dessus."
+      <row label="Régler l'heure" help="Passe à cette heure une seule fois, quelques secondes après le choix, puis le temps continue. Revient ensuite sur Non."
+           mode="restart" file="settings" key="sundial_heure" kind="slider" default="-1">
+        <choice value="-1" label="Non" />
+        <choice value="0" label="0 h 00" />
+        <choice value="1" label="1 h 00" />
+        <choice value="2" label="2 h 00" />
+        <choice value="3" label="3 h 00" />
+        <choice value="4" label="4 h 00" />
+        <choice value="5" label="5 h 00" />
+        <choice value="6" label="6 h 00" />
+        <choice value="7" label="7 h 00" />
+        <choice value="8" label="8 h 00" />
+        <choice value="9" label="9 h 00" />
+        <choice value="10" label="10 h 00" />
+        <choice value="11" label="11 h 00" />
+        <choice value="12" label="12 h 00" />
+        <choice value="13" label="13 h 00" />
+        <choice value="14" label="14 h 00" />
+        <choice value="15" label="15 h 00" />
+        <choice value="16" label="16 h 00" />
+        <choice value="17" label="17 h 00" />
+        <choice value="18" label="18 h 00" />
+        <choice value="18.5" label="18 h 30" />
+        <choice value="19" label="19 h 00" />
+        <choice value="20" label="20 h 00" />
+        <choice value="21" label="21 h 00" />
+        <choice value="22" label="22 h 00" />
+        <choice value="23" label="23 h 00" />
+      </row>
+      <row label="Arrêter le temps" help="Fige l'heure du jeu. Passe avant les vitesses du dessus."
            mode="restart" file="settings" key="sundial_pause" kind="toggle" default="0">
         <choice value="0" label="Non" />
         <choice value="1" label="Oui" />
