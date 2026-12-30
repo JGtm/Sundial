@@ -4,6 +4,8 @@ Des couchers de soleil plus longs et des journées plus lentes dans GTA VI (mode
 
 *[English version](README.md)*
 
+![Lucia sur une plage au coucher du soleil, avec le titre Sundial : des couchers de soleil trois fois plus longs](docs/poster.png)
+
 Une fois installé, **le coucher de soleil dure trois fois plus longtemps**, et rien d'autre ne change.
 
 Avec Native Settings, Sundial a son onglet dans les paramètres du jeu :

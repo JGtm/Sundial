@@ -6,8 +6,8 @@ COLORS = {"Day": "#257de0", "Sunset": "#eb6834", "Night": "#6a4ce2"}
 ROWS = [
     ("Without Sundial", "", {}),
     ("Longer sunsets", "3x", {"Sunset": 3}),
-    ("Slow down, day only", "2x", {"Day": 2, "Sunset": 2}),
-    ("Slow down, night only", "2x", {"Night": 2}),
+    ("Slower days", "2x", {"Day": 2, "Sunset": 2}),
+    ("Slower nights", "2x", {"Night": 2}),
 ]
 LEFT, SCALE, BAR, STEP, TOP = 210, 15, 30, 52, 104
 
@@ -15,7 +15,7 @@ out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 350" role="img"
        'font-family="Segoe UI, Helvetica, Arial, sans-serif">',
        '<title id="t">What each Sundial setting makes longer</title>',
        '<desc id="d">One in-game day drawn as real playing time. Longer sunsets at 3x makes the sunset three times '
-       'longer. Slow down at 2x doubles the day, or the night.</desc>',
+       'longer. Time 2x slower doubles the day, or the night.</desc>',
        '<rect width="840" height="350" rx="8" fill="#ffffff"/>',
        '<text x="24" y="36" font-size="19" font-weight="600" fill="#191919">One in-game day, in real playing time</text>']
 x = 24

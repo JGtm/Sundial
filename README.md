@@ -5,6 +5,8 @@ night, or all the time. It can also speed it up, set the hour or stop it. Story 
 
 *[Version française](README.fr.md)*
 
+![Lucia on a beach at sunset, with the title Sundial: sunsets that last three times longer](docs/poster.png)
+
 ![One in-game day in real playing time: the sunset lasts three times longer at 3x, and the day or the night twice as long at 2x](docs/day.svg)
 
 ## What it does
